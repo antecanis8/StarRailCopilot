@@ -7,6 +7,7 @@ from module.base.timer import Timer
 from module.base.utils import SelectedGrids, color_similarity_2d, crop, image_size, rgb2luma
 from module.exception import ScriptError
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Digit, Ocr
 from tasks.base.page import page_menu, page_synthesize
 from tasks.combat.assets.assets_combat_obtain import ITEM_CLOSE
@@ -38,6 +39,9 @@ def image_color_count(image, color, threshold=221):
 
 class WhiteStrip(Ocr):
     def pre_process(self, image):
+        # Bucket B: crop to white letter columns
+        if ocr_flags.b_disabled:
+            return image
         mask = color_similarity_2d(image, color=(255, 255, 255))
         mask = cv2.inRange(mask, 160, 255, dst=mask)
 
@@ -62,7 +66,9 @@ class SynthesizeItemName(OcrItemName, WhiteStrip):
 class SynthesizeItemAmount(Digit, WhiteStrip):
     def pre_process(self, image):
         image = super().pre_process(image)
-        image = cv2.subtract((255, 255, 255, 0), image)
+        # Bucket B: invert colors
+        if not ocr_flags.b_disabled:
+            image = cv2.subtract((255, 255, 255, 0), image)
         return image
 
 

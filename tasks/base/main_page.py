@@ -4,6 +4,7 @@ import module.config.server as server
 from module.config.server import VALID_LANG
 from module.exception import RequestHumanTakeover, ScriptError
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import OcrWhiteLetterOnComplexBackground
 from tasks.base.assets.assets_base_main_page import OCR_MAP_NAME
 from tasks.base.page import Page, page_main
@@ -13,6 +14,9 @@ from tasks.map.keywords import KEYWORDS_MAP_PLANE, MapPlane
 
 class OcrPlaneName(OcrWhiteLetterOnComplexBackground):
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return result
         # RobotSettlement1
         result = re.sub(r'-[Ii1]$', '', result)
         result = re.sub(r'I$', '', result)

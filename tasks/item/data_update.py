@@ -2,6 +2,7 @@ import re
 
 from module.base.timer import Timer
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Digit, DigitCounter
 from tasks.base.page import page_item
 from tasks.item.assets.assets_item_data import OCR_DATA, OCR_RELIC
@@ -12,6 +13,9 @@ from tasks.planner.model import PlannerMixin
 
 class DataDigit(Digit):
     def after_process(self, result):
+        # Bucket A: mis-recognized digits
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = re.sub(r'[l|]', '1', result)
         result = re.sub(r'[oO]', '0', result)
         return super().after_process(result)
@@ -19,6 +23,9 @@ class DataDigit(Digit):
 
 class RelicOcr(DigitCounter):
     def after_process(self, result):
+        # Bucket A: mis-recognized digits
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = re.sub(r'[l1|]3000', '/3000', result)
         result = re.sub(r'[oO]', '0', result)
         return super().after_process(result)

@@ -10,6 +10,7 @@ from module.base.decorator import run_once, set_cached_property
 from module.base.timer import Timer
 from module.base.utils import area_center, area_limit, area_offset, color_similarity_2d, crop, image_size
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Ocr, OcrResultButton
 from module.ocr.utils import merge_result_button, split_and_pair_button_attr
 from module.ui.draggable_list import DraggableList
@@ -36,6 +37,9 @@ LIST_SORTING.Descending = 'Descending'
 
 class OcrDungeonName(Ocr):
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         # 乙太之蕾•雅利洛-Ⅵ
         result = re.sub(r'-[VⅤ][IⅠ]', '-Ⅵ', result)
 

@@ -7,6 +7,7 @@ from module.base.decorator import cached_property
 from module.base.utils import random_rectangle_vector_opted
 from module.exception import ScriptError
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Ocr, OcrResultButton, Digit
 from tasks.character.keywords import CharacterList
 from tasks.cone.keywords import Cone
@@ -36,6 +37,9 @@ class SelectOcr(Ocr):
         return True
 
     def after_process(self, result):
+        # Bucket B: truncated and contaminated text
+        if ocr_flags.b_disabled:
+            return result
         # TheUnreachabl...As
         result, _, _ = result.partition('...')
         # Thus Burnsthe DawnAS

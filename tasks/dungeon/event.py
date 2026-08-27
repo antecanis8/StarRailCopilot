@@ -2,6 +2,7 @@ import re
 
 from module.base.utils import area_offset
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import DigitCounter
 from tasks.base.ui import UI
 from tasks.dungeon.assets.assets_dungeon_event import *
@@ -9,6 +10,9 @@ from tasks.dungeon.assets.assets_dungeon_event import *
 
 class DoubleEventOcr(DigitCounter):
     def after_process(self, result):
+        # Bucket A: mis-recognized digits
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = super().after_process(result)
         # 71212 -> 7/21
         result = result.replace('1212', '/21')

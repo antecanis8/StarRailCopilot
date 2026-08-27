@@ -10,6 +10,8 @@ from module.base.decorator import cached_property
 from module.base.utils import *
 from module.exception import ScriptError
 from module.logger import logger
+from module.ocr import collector
+from module.ocr.flags import ocr_flags
 from module.ocr.keyword import Keyword
 from module.ocr.models import OCR_MODEL, TextSystem
 from module.ocr.utils import merge_buttons
@@ -108,7 +110,8 @@ class Ocr:
         Returns:
             str:
         """
-        if result.startswith('UID'):
+        # Bucket B: truncate UI prefix
+        if result.startswith('UID') and not ocr_flags.b_disabled:
             result = 'UID'
         return result
 
@@ -129,9 +132,11 @@ class Ocr:
         start_time = time.time()
         if not direct_ocr:
             image = crop(image, self.button.area, copy=False)
+        collector.capture(self, image, direct_ocr=direct_ocr)
         image = self.pre_process(image)
         # ocr
         result, _ = self.model.ocr_single_line(image)
+        collector.record_single(self, result)
         # after proces
         result = self._log_change('after', self.after_process, result)
         result = self._log_change('format', self.format_result, result)
@@ -142,9 +147,11 @@ class Ocr:
     def ocr_multi_lines(self, image_list):
         # pre process
         start_time = time.time()
+        collector.capture_multi(self, image_list)
         image_list = [self.pre_process(image) for image in image_list]
         # ocr
         result_list = self.model.ocr_lines(image_list)
+        collector.record_multi(self, result_list)
         result_list = [(result, score) for result, score in result_list]
         # after process
         result_list = [(self.after_process(result), score) for result, score in result_list]
@@ -172,9 +179,11 @@ class Ocr:
         start_time = time.time()
         if not direct_ocr:
             image = crop(image, self.button.area, copy=False)
+        collector.capture(self, image, direct_ocr=direct_ocr)
         image = self.pre_process(image)
         # ocr
         results: list[BoxedResult] = self.model.detect_and_ocr(image)
+        collector.record_detect(self, results)
         # after proces
         for result in results:
             if not direct_ocr:
@@ -182,7 +191,9 @@ class Ocr:
             result.box = tuple(corner2area(result.box))
 
         results = [result for result in results if self.filter_detected(result)]
-        results = merge_buttons(results, thres_x=self.merge_thres_x, thres_y=self.merge_thres_y)
+        # Bucket B: merge nearby boxes
+        if not ocr_flags.b_disabled:
+            results = merge_buttons(results, thres_x=self.merge_thres_x, thres_y=self.merge_thres_y)
         for result in results:
             result.ocr_text = self.after_process(result.ocr_text)
 
@@ -253,6 +264,8 @@ class Ocr:
             lang=lang,
             ignore_punctuation=ignore_punctuation,
         )
+        collector.record_match(self, result)
+        collector.finalize()
 
         logger.attr(name=f'{self.name} matched',
                     text=result)
@@ -283,7 +296,10 @@ class Ocr:
             keyword_classes=keyword_classes,
             lang=lang,
             ignore_punctuation=ignore_punctuation,
-        ) for result in results]
+        ) for result, _ in results]
+        for keyword in results:
+            collector.record_match(self, keyword)
+        collector.finalize()
         results = [result for result in results if result.is_keyword_matched]
 
         logger.attr(name=f'{self.name} matched',
@@ -353,6 +369,9 @@ class Ocr:
 
         results = self._product_buttons(
             results, keyword_classes=keyword_classes, lang=lang, ignore_punctuation=ignore_punctuation)
+        for button in results:
+            collector.record_match(self, button.matched_keyword)
+        collector.finalize()
 
         logger.attr(name=f'{self.name} matched',
                     text=results)
@@ -430,7 +449,9 @@ class Duration(Ocr):
     def after_process(self, result):
         result = super().after_process(result)
         result = result.strip('.,。，')
-        result = result.replace('Oh', '0h').replace('oh', '0h')
+        # Bucket A: mis-recognized 0 as O
+        if not ocr_flags.a_disabled:
+            result = result.replace('Oh', '0h').replace('oh', '0h')
         return result
 
     def format_result(self, result: str) -> timedelta:
@@ -466,7 +487,8 @@ class OcrWhiteLetterOnComplexBackground(Ocr):
     min_box = None
 
     def pre_process(self, image):
-        if self.white_preprocess:
+        # Bucket B: extract white letters from complex background
+        if self.white_preprocess and not ocr_flags.b_disabled:
             image = extract_white_letters(image, threshold=255)
             image = cv2.merge([image, image, image])
         return image
@@ -496,6 +518,9 @@ class OcrWhiteLetterOnComplexBackground(Ocr):
         return boxes
 
     def detect_and_ocr(self, *args, **kwargs):
+        # Bucket B: lower box_thresh and enlarge small boxes
+        if ocr_flags.b_disabled:
+            return super().detect_and_ocr(*args, **kwargs)
         # Try hard to lower TextSystem.box_thresh
         backup = self.model.text_detector.box_thresh
         self.model.text_detector.box_thresh = 0.2

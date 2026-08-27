@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from module.base.timer import Timer
 from module.base.utils import crop
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Digit, DigitCounter
 from tasks.base.ui import UI
 from tasks.combat.assets.assets_combat_stamina_status import *
@@ -12,6 +13,9 @@ from tasks.combat.assets.assets_combat_stamina_status import *
 
 class StaminaOcr(DigitCounter):
     def after_process(self, result):
+        # Bucket A: mis-recognized icons and digits
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = super().after_process(result)
         # The trailblaze power icon is recognized as 买
         # OCR_TRAILBLAZE_POWER includes the icon because the length varies by value

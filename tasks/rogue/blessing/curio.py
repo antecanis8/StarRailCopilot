@@ -6,6 +6,7 @@ from module.base.filter import MultiLangFilter
 from module.base.timer import Timer
 from module.base.utils import area_offset, area_pad
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Ocr, OcrResultButton
 from tasks.rogue.assets.assets_rogue_curio import CURIO_ENFORCE, OCR_ROGUE_CURIO, CURIO_SELECTED
 from tasks.rogue.assets.assets_rogue_ui import BLESSING_CONFIRM, BLESSING_ENHANCED, BLESSING_LOST, BLESSING_OBTAINED
@@ -27,6 +28,9 @@ class RogueCurioOcr(Ocr):
     merge_thres_y = 40
 
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = super().after_process(result)
         if self.lang == 'cn':
             replace_pattern_dict = {

@@ -10,6 +10,7 @@ from module.base.button import ClickButton
 from module.base.decorator import del_cached_property
 from module.base.utils import area_limit, area_offset
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Ocr, OcrResultButton
 from module.ocr.utils import merge_buttons
 from module.ui.scroll import Scroll
@@ -54,7 +55,8 @@ class OcrRogueEvent(Ocr):
 
     def _after_process(self, result, keyword_class):
         result = super().after_process(result)
-        if self.ocr_regex is None:
+        # Bucket A: regex replacements from OCR_REPLACE
+        if ocr_flags.a_disabled or self.ocr_regex is None:
             return result
         matched = self.ocr_regex.fullmatch(result)
         if matched is None:
@@ -81,13 +83,16 @@ class OcrRogueEventTitle(OcrRogueEvent):
     }
 
     def after_process(self, result):
-        result = re.sub('卫[成戌]', '卫戍', result)
+        # Bucket A: mis-recognized characters
+        if not ocr_flags.a_disabled:
+            result = re.sub('卫[成戌]', '卫戍', result)
         return self._after_process(result, RogueEventTitle)
 
     def detect_and_ocr(self, *args, **kwargs) -> list[BoxedResult]:
         results = super().detect_and_ocr(*args, **kwargs)
         # Merge ocr result ['咔嗪', '星际和平银行！(其二)']
-        if len(results) == 2:
+        # Bucket B: merge split boxes
+        if not ocr_flags.b_disabled and len(results) == 2:
             if '咔' in results[0].ocr_text and '星际' in results[1].ocr_text:
                 results = merge_buttons(results, thres_x=300, thres_y=300)
                 logger.attr(f'{self.name} after', results)
@@ -128,6 +133,9 @@ class OcrRogueEventOption(OcrRogueEvent):
 
     def pre_process(self, image):
         # Mask starlike icons to avoid them to be recognized as */#/+/米
+        # Bucket B: mask UI icons
+        if ocr_flags.b_disabled:
+            return image
         offset = tuple(-x for x in self.button.area[:2])
         for option in self.expected_options:
             x1, y1, x2, y2 = area_offset(option.prefix_icon.area, offset)
@@ -135,7 +143,9 @@ class OcrRogueEventOption(OcrRogueEvent):
         return image
 
     def after_process(self, result):
-        result = re.sub('(许愿|机械|黑|准)厘', r'\1匣', result)
+        # Bucket A: mis-recognized characters
+        if not ocr_flags.a_disabled:
+            result = re.sub('(许愿|机械|黑|准)厘', r'\1匣', result)
         return self._after_process(result, RogueEventOption)
 
 

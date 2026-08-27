@@ -10,6 +10,7 @@ from module.base.timer import Timer
 from module.base.utils import area_center
 from module.exception import ScriptError
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import DigitCounter, Duration, Ocr
 from module.ui.draggable_list import DraggableList
 from tasks.assignment.assets.assets_assignment_claim import CLAIM
@@ -88,12 +89,15 @@ class AssignmentOcr(Ocr):
     def after_process(self, result: str):
         result = super().after_process(result)
         # Born to ObeyCurrently Owned:7781 -> Born to Obey
-        for splitter in ['Currently', 'currently', '当前持有']:
-            try:
-                result = result.split(splitter)[0]
-            except IndexError:
-                pass
-        if self.ocr_regex is None:
+        # Bucket B: split merged UI suffix
+        if not ocr_flags.b_disabled:
+            for splitter in ['Currently', 'currently', '当前持有']:
+                try:
+                    result = result.split(splitter)[0]
+                except IndexError:
+                    pass
+        # Bucket A: regex replacements from OCR_REPLACE
+        if ocr_flags.a_disabled or self.ocr_regex is None:
             return result
         matched = self.ocr_regex.fullmatch(result)
         if matched is None:

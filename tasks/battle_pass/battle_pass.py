@@ -9,6 +9,7 @@ from module.base.utils import get_color
 from module.config.stored.classes import StoredCounter
 from module.config.utils import get_server_next_update
 from module.logger.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.keyword import KeywordDigitCounter
 from module.ocr.ocr import Digit, DigitCounter, Duration, Ocr, OcrResultButton
 from module.ocr.utils import pair_buttons
@@ -81,6 +82,9 @@ SWITCH_BATTLE_PASS_MISSION_TAB.add_state(
 
 class BattlePassQuestOcr(Ocr):
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = super().after_process(result)
         if self.lang == 'cn':
             result = re.sub("[jJ]", "」", result)

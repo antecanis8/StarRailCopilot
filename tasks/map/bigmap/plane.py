@@ -5,6 +5,7 @@ from module.base.base import ModuleBase
 from module.base.timer import Timer
 from module.exception import ScriptError
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Ocr, OcrResultButton
 from module.ui.draggable_list import DraggableList
 from module.ui.scroll import Scroll
@@ -30,6 +31,9 @@ class OcrMapPlane(Ocr):
     merge_thres_y = 20
 
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = super().after_process(result)
         result = re.sub(r'[+→★“”,.，、。]', '', result).strip()
         if self.lang == 'cn':

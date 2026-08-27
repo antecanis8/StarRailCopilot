@@ -4,6 +4,7 @@ from module.base.utils import crop
 from module.config.stored.classes import now
 from module.config.utils import DEFAULT_TIME, get_server_next_monday_update, get_server_next_update
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import DigitCounter
 from tasks.base.ui import UI
 from tasks.dungeon.assets.assets_dungeon_state import OCR_SIMUNI_POINT, OCR_SIMUNI_POINT_OFFSET
@@ -12,6 +13,9 @@ from tasks.dungeon.keywords import DungeonList
 
 class OcrSimUniPoint(DigitCounter):
     def after_process(self, result):
+        # Bucket A: mis-recognized digits
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = super().after_process(result)
         result = result.replace('O', '0').replace('o', '0')
         # 14000/1400 -> 14000/14000

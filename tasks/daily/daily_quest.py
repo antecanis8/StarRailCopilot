@@ -8,6 +8,7 @@ from module.base.timer import Timer
 from module.base.utils import crop
 from module.config.utils import DEFAULT_TIME, get_server_next_update
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Ocr, OcrResultButton
 from module.ocr.utils import split_and_pair_buttons
 from tasks.base.page import page_guide
@@ -33,6 +34,9 @@ class DailyQuestOcr(Ocr):
     merge_thres_y = 20
 
     def pre_process(self, image):
+        # Bucket B: mask UI elements
+        if ocr_flags.b_disabled:
+            return super().pre_process(image)
         image = super().pre_process(image)
         image = crop(image, OCR_DAILY_QUEST.area, copy=False)
         mask = MASK_DAILY_QUEST.matched_button.image
@@ -41,6 +45,9 @@ class DailyQuestOcr(Ocr):
         return image
 
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = super().after_process(result)
         if self.lang == 'cn':
             result = result.replace("J", "」")

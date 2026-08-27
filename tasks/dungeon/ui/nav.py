@@ -6,6 +6,7 @@ from module.base.decorator import cached_property
 from module.base.timer import Timer
 from module.base.utils import get_color
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Ocr
 from module.ui.draggable_list import DraggableList
 from module.ui.switch import Switch
@@ -98,6 +99,9 @@ class DungeonNavSwitch(DungeonTabSwitch):
 
 class OcrDungeonNav(Ocr):
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = super().after_process(result)
         result = result.replace('#', '')
         if self.lang == 'cn':

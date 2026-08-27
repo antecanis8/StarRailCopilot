@@ -2,6 +2,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
+from module.ocr.flags import ocr_flags
 from module.ocr.keyword import Keyword
 
 
@@ -25,7 +26,8 @@ class AssignmentEntry(Keyword):
         if name == keyword:
             return True
         # namelesslandnameless.. Nameless Land, Nameless People
-        if name[:17] == keyword[:17]:
+        # Bucket B: prefix match of truncated names
+        if not ocr_flags.b_disabled and name[:17] == keyword[:17]:
             return True
         return False
 

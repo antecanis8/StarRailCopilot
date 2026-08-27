@@ -4,6 +4,7 @@ import numpy as np
 
 from module.base.timer import Timer
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Ocr, OcrResultButton
 from tasks.rogue.assets.assets_rogue_blessing import OCR_ROGUE_BUFF
 from tasks.rogue.assets.assets_rogue_bonus import BONUS_BOTTOM_WHITE_BAR, BONUS_CONFIRM
@@ -14,6 +15,9 @@ from tasks.rogue.keywords import RogueBonus
 
 class RogueBonusOcr(Ocr):
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = super().after_process(result)
         if self.lang == 'cn':
             replace_pattern_dict = {

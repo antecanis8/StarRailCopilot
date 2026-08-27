@@ -7,6 +7,7 @@ from module.base.decorator import cached_property
 from module.base.utils import area_center, area_in_area, random_rectangle_vector_opted
 from module.exception import GamePageUnknownError
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import Ocr, OcrWhiteLetterOnComplexBackground
 from module.ui.scroll import AdaptiveScroll
 from tasks.base.page import page_planner
@@ -25,6 +26,9 @@ RESULT_CHECK_EN.load_search(RESULT_CHECK_SEARCH)
 
 class OcrItemName(Ocr):
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return result
         result = result.replace('方相果实', '万相果实')
         result = result.replace('念火之心', '忿火之心')
         result = result.replace('楚天之魔', '焚天之魔')
@@ -112,7 +116,9 @@ class OcrPlannerResult(OcrWhiteLetterOnComplexBackground, OcrItemName):
         return super().detect_and_ocr(image, *args, **kwargs)
 
     def pre_process(self, image):
-        image = cv2.subtract((255, 255, 255, 0), image)
+        # Bucket B: invert colors
+        if not ocr_flags.b_disabled:
+            image = cv2.subtract((255, 255, 255, 0), image)
         return image
 
 

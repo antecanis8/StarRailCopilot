@@ -8,6 +8,7 @@ from scipy import signal
 from module.base.timer import Timer
 from module.base.utils import area_center, crop, rgb2luma
 from module.logger import logger
+from module.ocr.flags import ocr_flags
 from module.ocr.ocr import BoxedResult, OcrResultButton, OcrWhiteLetterOnComplexBackground
 from tasks.base.ui import UI
 from tasks.character.assets.assets_character_switch import *
@@ -19,6 +20,9 @@ class OcrCharacterName(OcrWhiteLetterOnComplexBackground):
     merge_thres_y = 10
 
     def after_process(self, result):
+        # Bucket A: mis-recognized characters
+        if ocr_flags.a_disabled:
+            return super().after_process(result)
         result = result.replace('蛆', '妲')
         # Dan Heng o.ImbibitorLunae
         result = re.sub(r'[0Oo\-. ]{1,3}Imbi', 'Imbi', result)
